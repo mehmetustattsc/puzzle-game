@@ -1021,23 +1021,17 @@ let gcQ=[];
 function track(name){try{if(!GC_CODE||!ON_WEB)return;const path=PLATFORM==='web'?name:PLATFORM+'/'+name,gc=window.goatcounter;if(gc&&gc.count)gc.count({path,title:path,event:true});else gcQ.push(name)}catch(e){}}
 if(GC_CODE&&ON_WEB){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter='https://'+GC_CODE+'.goatcounter.com/count';sc.dataset.goatcounterSettings='{"no_onload":true,"allow_frame":true}';
   sc.onload=()=>{const q=gcQ;gcQ=[];q.forEach(track)};document.head.appendChild(sc)}
-/* ================= error reports (Sentry, EU region) =================
-   Only on the real web address. The SDK is fetched after the page has loaded; errors that happen before that are kept
-   and sent once it is ready. No personal data: just the error, browser, game level and language.
-   Open the game with ?sentrytest=1 to send a test error. */
-const SENTRY_DSN='https://3abdc5261f8c23a6bc843445c8eeb81f@o4512322025226240.ingest.de.sentry.io/4512322032042064',APP_VERSION='0.9.1';
-const errBuf=[];
-function reportError(err,extra){try{const S=window.Sentry;if(S&&S.captureException)S.captureException(err,extra?{extra}:undefined);else if(errBuf.length<20)errBuf.push([err,extra])}catch(e){}}
-if(ON_WEB&&SENTRY_DSN){
-  window.addEventListener('error',e=>{if(!(window.Sentry&&window.Sentry.captureException))reportError(e.error||new Error(e.message))});
-  window.addEventListener('unhandledrejection',e=>{if(!(window.Sentry&&window.Sentry.captureException))reportError(e.reason instanceof Error?e.reason:new Error(String(e.reason)))});
-  window.addEventListener('load',()=>{const sc=document.createElement('script');sc.src='https://browser.sentry-cdn.com/11.4.0/bundle.min.js';sc.crossOrigin='anonymous';sc.async=true;
-    sc.onload=()=>{try{window.Sentry.init({dsn:SENTRY_DSN,release:'petek-ustasi@'+APP_VERSION,environment:'production',sendDefaultPii:false,
-        ignoreErrors:[/Failed to start the audio device/i,/The AudioContext was not allowed to start/i],
-        beforeSend(ev){try{ev.tags=Object.assign({},ev.tags,{game_level:G?String(G.L+1):'home',saved_level:String(save.level+1),lang:lang(),lv_ver:String(LV_VER),platform:PLATFORM})}catch(e){}return ev}});
-      errBuf.splice(0).forEach(([e,x])=>window.Sentry.captureException(e,x?{extra:x}:undefined));
-      if(/[?&]sentrytest=1/.test(location.search))setTimeout(()=>{throw new Error('Petek Ustası Sentry test error')},500)}catch(e){}};
-    document.head.appendChild(sc)})}
+/* ================= error reports =================
+   Errors are counted in GoatCounter as events "error/<where>/<short message>", once per kind per visit.
+   No personal data. Audio refusals on iOS are harmless and skipped. */
+const APP_VERSION='0.9.2';
+const errSeen=new Set();
+function reportError(err,extra){try{const msg=String(err&&err.message||err||'?');if(/audio device|AudioContext was not allowed/i.test(msg))return;
+  const where=(extra&&extra.where)||'page',key=where+'/'+msg.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40);
+  if(errSeen.has(key)||errSeen.size>=10)return;errSeen.add(key);track('error/'+key)}catch(e){}}
+if(ON_WEB){
+  window.addEventListener('error',e=>reportError(e.error||new Error(e.message)));
+  window.addEventListener('unhandledrejection',e=>reportError(e.reason instanceof Error?e.reason:new Error(String(e.reason)),{where:'promise'}))}
 const saveCode=()=>'PU1:'+btoa(unescape(encodeURIComponent(JSON.stringify(save))));
 function readCode(txt){try{const m=String(txt).trim().replace(/\s+/g,'');if(!m.startsWith('PU1:'))return null;const o=JSON.parse(decodeURIComponent(escape(atob(m.slice(4)))));return o&&typeof o==='object'&&typeof o.level==='number'?o:null}catch(e){return null}}
 function syncLives(){const now=Date.now();if(save.lives>=MAX_LIVES){save.lives=MAX_LIVES;return}

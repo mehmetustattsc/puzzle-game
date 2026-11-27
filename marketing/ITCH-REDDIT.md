@@ -117,5 +117,5 @@ GIF'i (`gameplay.gif`) ya da videoyu (`gameplay.mp4`) gönderiye ekle.
 
 ## Sonra nereye bakacağız?
 - **GoatCounter** (mehmetusta.goatcounter.com): `open/day-0` ve `open/day-1` → geri dönüş; `level-start/N` düşüşleri → bırakılan bölümler; `ad-start` / `ad-done` / `ad-skip` → reklam ilgisi; `buy-tap/...` → satın alma ilgisi. itch'ten gelenler `itch/` önekiyle ayrı görünür.
-- **Sentry**: gerçek cihazlardaki hatalar.
+- **GoatCounter `error/...`**: gerçek cihazlardaki hatalar.
 - **itch yorumları ve Reddit yanıtları**: nitel geri bildirim.

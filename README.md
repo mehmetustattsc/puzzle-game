@@ -43,7 +43,7 @@ Bölüm üreticisi değiştiğinde `index.html` içindeki `LV_VER` artırılmal�
 Olaylar: açılış günü (D0, D1, D2-3, D4-7…), bölüm başlangıç/kazanma/kaybetme/bırakma, dükkan açılışı ve satın alma dokunuşları.
 
 ## Hata takibi
-Oyuncuların cihazlarındaki hatalar [Sentry](https://usta-jb.sentry.io/projects/petek-ustasi/)'ye (AB sunucusu) gider; yalnızca GitHub Pages adresinde, kişisel veri olmadan. Test: oyunu `?sentrytest=1` ile aç.
+Oyuncuların cihazlarındaki hatalar GoatCounter'da `error/...` olayı olarak sayılır (yalnızca GitHub Pages ve itch adresinde, kişisel veri olmadan).
 
 ## Geri bildirim
 Hata ve test geri bildirimi için **Issues → New issue** altındaki formları kullan.
