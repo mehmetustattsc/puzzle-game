@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Müzik Oyunu · prototip</title>
+<meta name="theme-color" content="#1b1033">
+<style>
+  :root{--bg:#1b1033;--bg2:#2a1850;--ink:#fff6e8;--mut:#b9a9d9;--acc:#ffcf4a;--r:18px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#3b2170 0%,var(--bg) 60%);color:var(--ink);font-family:"Baloo 2",ui-rounded,system-ui,-apple-system,sans-serif;overflow:hidden;touch-action:none}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+  .screen.on{display:flex}
+  h1{font-size:28px;margin:6px 0 2px;letter-spacing:.5px}
+  .sub{color:var(--mut);font-size:15px;text-align:center;margin:0 0 10px;max-width:340px}
+  .task{background:#ffffff14;border:1px solid #ffffff22;border-radius:14px;padding:8px 14px;font-size:15px;margin:6px 0 14px;text-align:center}
+  .task b{color:var(--acc)}
+  .mic{width:170px;height:170px;border-radius:50%;border:none;background:radial-gradient(circle at 35% 30%,#ff8fb1,#e2336f 70%);color:#fff;font-size:20px;font-weight:800;box-shadow:0 12px 40px #e2336f66,inset 0 -8px 0 #0002;position:relative;margin:14px 0}
+  .mic.rec{animation:pulse .6s infinite alternate}
+  @keyframes pulse{to{transform:scale(1.06);box-shadow:0 12px 60px #ff5a8a99}}
+  .ring{position:absolute;inset:-14px;border-radius:50%;border:6px solid #ffcf4a;opacity:0;transition:opacity .1s}
+  .btn{border:none;border-radius:14px;padding:12px 18px;font:800 16px inherit;font-family:inherit;color:#2a1608;background:linear-gradient(#ffe27a,#f2a93b);box-shadow:inset 0 -4px 0 #0002;margin:4px}
+  .btn.ghost{background:#ffffff18;color:var(--ink);box-shadow:none}
+  .small{font-size:12px;color:var(--mut);text-align:center;max-width:320px;margin-top:auto;opacity:.85}
+  /* stage */
+  .top{width:100%;display:flex;justify-content:space-between;align-items:center}
+  .score{font-weight:800;font-size:20px}
+  .score span{color:var(--acc)}
+  #stage{position:relative;width:100%;max-width:440px;flex:1;min-height:250px;display:flex;align-items:flex-end;justify-content:space-around;padding-bottom:18px}
+  .floor{position:absolute;left:0;right:0;bottom:0;height:40px;border-radius:50%/100% 100% 0 0;background:linear-gradient(#5b3a9a,#3a2366)}
+  .char{position:relative;width:18%;display:flex;flex-direction:column;align-items:center;z-index:2}
+  .char svg{width:100%;height:auto;transform-origin:50% 100%;transition:filter .2s}
+  .char.empty svg{filter:grayscale(1) brightness(.55)}
+  .char .lbl{font-size:12px;color:var(--mut);margin-top:2px;min-height:16px;text-align:center}
+  .char.hot svg{filter:drop-shadow(0 0 10px #ffcf4a)}
+  .cards{width:100%;max-width:440px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 0 4px;min-height:86px}
+  .card{width:78px;height:78px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:13px;box-shadow:inset 0 -5px 0 #0003,0 6px 14px #0004;touch-action:none}
+  .card i{font-style:normal;font-size:28px;line-height:1}
+  .card.used{opacity:.25;pointer-events:none}
+  .ghost-drag{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%) scale(1.1)}
+  .toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font-weight:900;font-size:34px;color:var(--acc);text-shadow:0 3px 0 #2a1608,0 0 20px #000a;pointer-events:none;opacity:0;z-index:60}
+  .toast.go{animation:toast 1s ease-out forwards}
+  @keyframes toast{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+  .hint{font-size:13px;color:var(--mut);text-align:center;min-height:18px}
+  .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  .done{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:70}
+  .done.on{display:flex}
+  .panel{background:var(--bg2);border-radius:22px;padding:20px;width:min(92vw,360px);text-align:center;box-shadow:0 20px 60px #000a}
+  .panel input{width:100%;border-radius:12px;border:none;padding:10px 12px;font:600 16px inherit;font-family:inherit;margin:8px 0;background:#ffffff1a;color:var(--ink)}
+  .lang{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;background:#ffffff18;border:none;color:var(--ink);border-radius:10px;padding:4px 8px;font:700 13px inherit;font-family:inherit;z-index:5}
+  canvas#viz{width:100%;max-width:440px;height:40px}
+</style>
+</head>
+<body>
+<button class="lang" id="lang">EN</button>
+
+<!-- 1) record -->
+<section class="screen on" id="sRec">
+  <h1 data-t="title"></h1>
+  <p class="sub" data-t="sub"></p>
+  <div class="task"><span data-t="today"></span> <b id="taskTxt"></b></div>
+  <button class="mic" id="mic"><div class="ring" id="ring"></div><span id="micTxt"></span></button>
+  <canvas id="viz" width="440" height="40"></canvas>
+  <div class="row" style="margin-top:8px">
+    <button class="btn ghost" id="demo" data-t="demo"></button>
+  </div>
+  <p class="hint" id="recHint"></p>
+  <p class="small" data-t="privacy"></p>
+</section>
+
+<!-- 2) stage -->
+<section class="screen" id="sStage">
+  <div class="top">
+    <button class="btn ghost" id="again" data-t="again"></button>
+    <div class="score">⭐ <span id="score">0</span></div>
+  </div>
+  <p class="hint" id="goal"></p>
+  <div id="stage"><div class="floor"></div></div>
+  <p class="hint" id="stageHint" data-t="drag"></p>
+  <div class="cards" id="cards"></div>
+  <div class="row">
+    <button class="btn" id="finish" data-t="finish"></button>
+  </div>
+</section>
+
+<div class="done" id="done">
+  <div class="panel">
+    <h1 style="font-size:24px" data-t="ready"></h1>
+    <p class="sub" data-t="readySub"></p>
+    <input id="nameIn" maxlength="20" autocomplete="off">
+    <div class="row">
+      <button class="btn" id="exportBtn" data-t="export"></button>
+      <button class="btn ghost" id="closeDone" data-t="keep"></button>
+    </div>
+    <p class="hint" id="expHint"></p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================= i18n ======================= */
+const T={
+ tr:{title:"Müzik Oyunu",sub:"Bir şey söyle, mırıldan ya da ıslık çal. Sesin bir gruba dönüşsün!",today:"Bugünün görevi:",
+  rec:"Bas ve söyle",recording:"Dinliyorum…",demo:"Mikrofonsuz dene (örnek ses)",privacy:"Sesin sadece bu cihazda işlenir, hiçbir yere gönderilmez. Ses gelmiyorsa telefonun sessiz modunu kapat.",
+  again:"↺ Yeni ses",drag:"Kartları sürükle ya da dokun: grup üyeleri senin sesinle çalsın. Doğru sırayı bul, kombo kazan!",
+  finish:"🎵 Şarkım hazır",ready:"Şarkın hazır! 🎉",readySub:"Adını yaz, 15 saniyelik klibini paylaş.",export:"Paylaş",keep:"Çalmaya devam",
+  namePh:"Adın",making:"Klip hazırlanıyor… 15 sn",shared:"Klip hazır!",noShare:"Klip indirildi.",
+  quiet:"Ses çok sessizdi, biraz daha yüksek dene 🙂",noMic:"Mikrofona izin verilmedi. Örnek sesle deneyebilirsin.",
+  combo:"KOMBO!",nice:"Güzel!",goal:"Hedef: 5 katmanın hepsini doğru sırayla diz.",micErr:"Mikrofon açılamadı.",
+  cards:["Ritim","Bas","Melodi","Koro","Ters"],slot:"boş",
+  tasks:["adını söyle","sadece ıslık çal","bir hayvan taklidi yap","en sevdiğin yemeği söyle","kahkaha at","bir şarkı mırıldan","“günaydın” de"],
+  orderHint:"İpucu: grup ritimle başlar…"},
+ en:{title:"Music Game",sub:"Say something, hum or whistle. Your voice becomes a band!",today:"Today's task:",
+  rec:"Tap & speak",recording:"Listening…",demo:"Try without mic (sample voice)",privacy:"Your voice is processed only on this device and never uploaded. No sound? Turn off silent mode.",
+  again:"↺ New voice",drag:"Drag or tap the cards: your band plays with your voice. Find the right order for combos!",
+  finish:"🎵 My song is ready",ready:"Your song is ready! 🎉",readySub:"Type your name and share your 15-second clip.",export:"Share",keep:"Keep playing",
+  namePh:"Your name",making:"Making your clip… 15 s",shared:"Clip ready!",noShare:"Clip downloaded.",
+  quiet:"That was very quiet, try a bit louder 🙂",noMic:"Microphone blocked. Try the sample voice.",
+  combo:"COMBO!",nice:"Nice!",goal:"Goal: stack all 5 layers in the right order.",micErr:"Couldn't open the microphone.",
+  cards:["Beat","Bass","Melody","Choir","Reverse"],slot:"empty",
+  tasks:["say your name","whistle only","imitate an animal","say your favourite food","laugh","hum a tune","say “good morning”"],
+  orderHint:"Hint: every band starts with the beat…"}
+};
+let LANG=(navigator.language||"tr").startsWith("tr")?"tr":"en";
+const t=k=>T[LANG][k];
+function applyLang(){
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  document.getElementById("lang").textContent=LANG==="tr"?"EN":"TR";
+  document.getElementById("micTxt").textContent=t("rec");
+  document.getElementById("nameIn").placeholder=t("namePh");
+  const d=new Date(),k=(d.getFullYear()*372+d.getMonth()*31+d.getDate())%T.tr.tasks.length;
+  document.getElementById("taskTxt").textContent=t("tasks")[k];
+  document.getElementById("goal").textContent=t("goal");
+  if(window.CARDS)renderCards();
+}
+document.getElementById("lang").onclick=()=>{LANG=LANG==="tr"?"en":"tr";applyLang()};
+
+/* ======================= audio core ======================= */
+let ac,master,comp,revBus,revIn,recDest;
+function initAudio(){
+  if(ac)return;
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
+  master=ac.createGain();master.gain.value=.9;
+  master.connect(comp);comp.connect(ac.destination);
+  recDest=ac.createMediaStreamDestination?ac.createMediaStreamDestination():null;
+  if(recDest)comp.connect(recDest);
+  // simple generated reverb
+  const len=ac.sampleRate*2.2,ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  const conv=ac.createConvolver();conv.buffer=ir;
+  revIn=ac.createGain();revIn.gain.value=.35;revIn.connect(conv);conv.connect(master);
+}
+function unlock(){initAudio();if(ac.state!=="running")ac.resume()}
+
+/* ======================= recording ======================= */
+const RECSEC=3;let recBusy=false;
+const viz=document.getElementById("viz"),vctx=viz.getContext("2d");
+async function record(){
+  if(recBusy)return;unlock();
+  const hint=document.getElementById("recHint");hint.textContent="";
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
+  catch(e){hint.textContent=t("noMic");return}
+  recBusy=true;
+  const mic=document.getElementById("mic");mic.classList.add("rec");document.getElementById("micTxt").textContent=t("recording");
+  const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
+  // capture raw samples via ScriptProcessor (widely supported incl. iOS)
+  const sp=ac.createScriptProcessor(4096,1,1),chunks=[];const mute=ac.createGain();mute.gain.value=0;
+  sp.onaudioprocess=e=>chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(sp);sp.connect(mute);mute.connect(ac.destination);
+  const buf=new Uint8Array(an.fftSize),t0=performance.now();
+  await new Promise(res=>{(function loop(){
+    an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));
+    drawViz(buf,(performance.now()-t0)/(RECSEC*1000));
+    document.getElementById("ring").style.opacity=Math.min(1,m/40);
+    if(performance.now()-t0<RECSEC*1000)requestAnimationFrame(loop);else res();})()});
+  sp.disconnect();src.disconnect();stream.getTracks().forEach(tr=>tr.stop());
+  mic.classList.remove("rec");document.getElementById("micTxt").textContent=t("rec");document.getElementById("ring").style.opacity=0;
+  recBusy=false;
+  const n=chunks.reduce((a,c)=>a+c.length,0),data=new Float32Array(n);let o=0;for(const c of chunks){data.set(c,o);o+=c.length}
+  const ok=buildVoice(data,ac.sampleRate);
+  if(!ok){hint.textContent=t("quiet");return}
+  startStage();
+}
+function drawViz(buf,p){
+  vctx.clearRect(0,0,440,40);vctx.strokeStyle="#ffcf4a";vctx.lineWidth=2;vctx.beginPath();
+  for(let i=0;i<buf.length;i+=8){const x=i/buf.length*440,y=20+(buf[i]-128)/128*18;i?vctx.lineTo(x,y):vctx.moveTo(x,y)}
+  vctx.stroke();vctx.fillStyle="#ffffff22";vctx.fillRect(0,36,440*p,4);
+}
+document.getElementById("mic").onclick=record;
+
+/* sample voice: a sung "la-la" with vibrato, made offline so the game works without a mic */
+async function demoVoice(){
+  unlock();const sr=ac.sampleRate,len=Math.floor(sr*2.6),oc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,len,sr);
+  const notes=[0,2,4,7,4,2,0,-3],dur=2.6/notes.length;
+  notes.forEach((n,i)=>{
+    const o=oc.createOscillator();o.type="sawtooth";const f=196*Math.pow(2,n/12);o.frequency.value=f;
+    const lfo=oc.createOscillator(),lg=oc.createGain();lfo.frequency.value=5.5;lg.gain.value=f*.012;lfo.connect(lg);lg.connect(o.frequency);
+    const f1=oc.createBiquadFilter();f1.type="bandpass";f1.frequency.value=750;f1.Q.value=4;
+    const f2=oc.createBiquadFilter();f2.type="bandpass";f2.frequency.value=1200;f2.Q.value=5;
+    const g=oc.createGain(),t0=i*dur;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.5,t0+.04);g.gain.linearRampToValueAtTime(.35,t0+dur*.7);g.gain.linearRampToValueAtTime(0,t0+dur);
+    o.connect(f1);o.connect(f2);f1.connect(g);f2.connect(g);g.connect(oc.destination);o.start(t0);o.stop(t0+dur);lfo.start(t0);lfo.stop(t0+dur);
+  });
+  const b=await new Promise(r=>{const p=oc.startRendering();if(p&&p.then)p.then(r);else oc.oncomplete=e=>r(e.renderedBuffer)});
+  buildVoice(b.getChannelData(0),sr);startStage();
+}
+document.getElementById("demo").onclick=demoVoice;
+
+/* ======================= voice analysis ======================= */
+let V=null; // {grain,hit,rev,base,melody[]}
+function rms(a,s,e){let x=0;for(let i=s;i<e;i++)x+=a[i]*a[i];return Math.sqrt(x/Math.max(1,e-s))}
+function pitchAt(a,s,sr){ // autocorrelation, 80..1000 Hz
+  const N=Math.min(2048,a.length-s);if(N<512)return 0;
+  const minL=Math.floor(sr/1000),maxL=Math.floor(sr/80);let best=0,bl=0;
+  let e0=0;for(let i=0;i<N;i++)e0+=a[s+i]*a[s+i];if(e0<1e-4)return 0;
+  for(let l=minL;l<Math.min(maxL,N-1);l++){let c=0;for(let i=0;i<N-l;i++)c+=a[s+i]*a[s+i+l];c/=e0;if(c>best){best=c;bl=l}}
+  return best>.45?sr/bl:0;
+}
+function mkBuf(arr,sr){const b=ac.createBuffer(1,arr.length,sr);b.getChannelData(0).set(arr);return b}
+function buildVoice(raw,sr){
+  // normalize
+  let pk=0;for(const v of raw)pk=Math.max(pk,Math.abs(v));if(pk<.02)return false;
+  const a=new Float32Array(raw.length);for(let i=0;i<a.length;i++)a[i]=raw[i]/pk*.95;
+  // trim silence
+  const w=Math.floor(sr*.02);let s=0,e=a.length;
+  while(s<e-w&&rms(a,s,s+w)<.04)s+=w;while(e>s+w&&rms(a,e-w,e)<.04)e-=w;
+  if(e-s<sr*.15)return false;
+  const v=a.subarray(s,e);
+  // loudest 260ms window -> grain (tonal body)
+  const gl=Math.floor(sr*.26);let gb=0,gs=0;for(let i=0;i+gl<v.length;i+=w){const r=rms(v,i,i+gl);if(r>gb){gb=r;gs=i}}
+  const grain=v.slice(gs,Math.min(v.length,gs+gl));fade(grain,sr*.015);
+  // sharpest attack -> hit
+  let hb=0,hs=0;for(let i=w;i+w<v.length;i+=Math.floor(w/2)){const d=rms(v,i,i+w)-rms(v,i-w,i);if(d>hb){hb=d;hs=i}}
+  const hit=v.slice(hs,Math.min(v.length,hs+Math.floor(sr*.09)));fade(hit,sr*.01);
+  // reversed voice (max 1.3s)
+  const rv=v.slice(0,Math.min(v.length,Math.floor(sr*1.3))).reverse();fade(rv,sr*.03);
+  // pitch contour
+  const fr=[],step=Math.floor(sr*.04);
+  for(let i=0;i+2048<v.length;i+=step){const p=pitchAt(v,i,sr);fr.push(p)}
+  const voiced=fr.filter(p=>p>0);
+  let gp=pitchAt(grain,0,sr)||median(voiced)||220;
+  const base=median(voiced)||gp;
+  const rootMidi=Math.round(69+12*Math.log2(base/440));
+  // melody: 8 points of the contour, quantized to major pentatonic around root
+  const PENT=[0,2,4,7,9],mel=[];
+  for(let k=0;k<8;k++){
+    const seg=fr.slice(Math.floor(k*fr.length/8),Math.floor((k+1)*fr.length/8)).filter(p=>p>0);
+    let st=seg.length?12*Math.log2(median(seg)/base):[0,2,4,7,4,2,0,-3][k];
+    st=Math.max(-5,Math.min(12,st));mel.push(snap(st,PENT));
+  }
+  // make the tune move even for monotone input (keeps it musical)
+  if(new Set(mel).size<3){const shape=[0,4,7,9,7,4,2,0];for(let k=0;k<8;k++)mel[k]=snap(mel[k]+shape[k],PENT)}
+  V={grain:mkBuf(grain,sr),grainHz:gp,hit:mkBuf(hit,sr),rev:mkBuf(rv,sr),rootMidi,mel};
+  return true;
+}
+function fade(a,n){n=Math.floor(n);for(let i=0;i<n&&i<a.length;i++){a[i]*=i/n;a[a.length-1-i]*=i/n}}
+function median(x){if(!x.length)return 0;const s=[...x].sort((a,b)=>a-b);return s[s.length>>1]}
+function snap(st,scale){let best=0,bd=99;for(let o=-12;o<=24;o+=12)for(const n of scale){const d=Math.abs(st-(n+o));if(d<bd){bd=d;best=n+o}}return best}
+const hz=m=>440*Math.pow(2,(m-69)/12);
+
+/* ======================= instruments (all from the player's voice) ======================= */
+function play(buf,when,rate,gain,opts={}){
+  const s=ac.createBufferSource();s.buffer=buf;s.playbackRate.value=rate;
+  let node=s;
+  if(opts.type){const f=ac.createBiquadFilter();f.type=opts.type;f.frequency.value=opts.freq;f.Q.value=opts.q||.7;node.connect(f);node=f}
+  const g=ac.createGain();const len=opts.len||buf.duration/rate,att=opts.att||.005;
+  g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(gain,when+att);g.gain.setTargetAtTime(0,when+Math.max(att,len*(opts.hold||.6)),len*.25+.01);
+  node.connect(g);g.connect(master);if(opts.rev)g.connect(revIn);
+  s.start(when);s.stop(when+len+.6);return s;
+}
+function thump(when,f,gain){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f*2.2,when);o.frequency.exponentialRampToValueAtTime(f,when+.06);
+  g.gain.setValueAtTime(gain,when);g.gain.exponentialRampToValueAtTime(.001,when+.28);o.connect(g);g.connect(master);o.start(when);o.stop(when+.3)}
+const BPM=96,STEP=60/BPM/4,BAR=16,LOOP=32; // 2 bars of 16ths
+const prog=[0,0,5,5]; // chord root offset per half-bar? (I . IV .) per bar -> index by bar
+const INST=[
+ {id:"beat",icon:"🥁",col:"#ff6b6b",
+  hit(st,when){const b=V.hit,s16=st%16;
+   if(s16===0||s16===8||s16===10){play(b,when,.42,1,{type:"lowpass",freq:260});thump(when,52,.55);hitFx(0,1)}
+   if(s16===4||s16===12){play(b,when,1.35,.8,{type:"highpass",freq:900,rev:true});hitFx(0,.7)}
+   if(st%2===0){play(b,when,3.2,.22,{type:"highpass",freq:5500,len:.05})}}},
+ {id:"bass",icon:"🎸",col:"#4ecdc4",
+  hit(st,when){const s16=st%16,pat=[0,3,6,8,11,14];if(!pat.includes(s16))return;
+   const bar=Math.floor(st/16),root=V.rootMidi%12+36+(bar?5:0),nt=[0,0,7,0,12,7][pat.indexOf(s16)];
+   play(V.grain,when,hz(root+nt)/V.grainHz,1,{type:"lowpass",freq:420,len:STEP*2.4,hold:.7});hitFx(1,.8)}},
+ {id:"melody",icon:"🎤",col:"#ffd93d",
+  hit(st,when){const at=[0,3,6,10,16,19,22,26],i=at.indexOf(st);if(i<0)return;
+   const m=V.rootMidi%12+60+V.mel[i]+(Math.floor(st/16)&&V.mel[i]<0?12:0);
+   play(V.grain,when,hz(m)/V.grainHz,.75,{type:"bandpass",freq:1400,q:.5,len:STEP*2.8,hold:.75,rev:true});hitFx(2,1)}},
+ {id:"choir",icon:"🎶",col:"#a78bfa",
+  hit(st,when){if(st%16!==0)return;const bar=Math.floor(st/16),r=V.rootMidi%12+57+(bar?5:0);
+   [0,4,7,12].forEach((iv,k)=>{const s=play(V.grain,when+k*.01,hz(r+iv)/V.grainHz*(1+(k-1.5)*.004),.22,{type:"lowpass",freq:1800,len:STEP*15,att:.35,hold:.8,rev:true});
+     s.loop=true;s.loopStart=V.grain.duration*.25;s.loopEnd=V.grain.duration*.75;});hitFx(3,.6)}},
+ {id:"rev",icon:"🔁",col:"#f78fb3",
+  hit(st,when){if(st!==8&&st!==24)return;play(V.rev,when,1,.5,{type:"highpass",freq:300,len:Math.min(V.rev.duration,STEP*8),hold:.8,rev:true});hitFx(4,.9)}}
+];
+const ORDER=["beat","bass","melody","choir","rev"];
+
+/* ======================= scheduler ======================= */
+let playing=false,step=0,nextT=0,timer=null,slots=[null,null,null,null,null],pending=[];
+function startLoop(){if(playing)return;playing=true;step=0;nextT=ac.currentTime+.1;timer=setInterval(sched,25)}
+function stopLoop(){playing=false;clearInterval(timer)}
+function sched(){
+  while(nextT<ac.currentTime+.12){
+    if(step%16===0&&pending.length){pending.forEach(p=>{slots[p.slot]=p.inst});pending=[];}
+    slots.forEach(id=>{if(id)INST.find(x=>x.id===id).hit(step,nextT)});
+    if(step%4===0)beatFx.push({t:nextT,s:step});
+    step=(step+1)%LOOP;nextT+=STEP;
+  }
+}
+
+/* ======================= stage UI ======================= */
+const stage=document.getElementById("stage"),cardsEl=document.getElementById("cards");
+const FACES=["#ff9e7a","#7ad3ff","#ffd36e","#c3a6ff","#ff9ccb"];
+let charEls=[],fxPulse=[0,0,0,0,0],beatFx=[],score=0,nextOrder=0,CARDS=null;
+function charSVG(i){return `<svg viewBox="0 0 100 120"><ellipse cx="50" cy="114" rx="30" ry="5" fill="#0004"/>
+ <path d="M18 112 Q12 40 50 30 Q88 40 82 112 Z" fill="${FACES[i]}" stroke="#2a1608" stroke-width="3"/>
+ <circle cx="38" cy="62" r="7" fill="#fff"/><circle cx="62" cy="62" r="7" fill="#fff"/>
+ <circle class="eye" cx="39" cy="63" r="3.4" fill="#2a1608"/><circle class="eye" cx="63" cy="63" r="3.4" fill="#2a1608"/>
+ <ellipse class="mouth" cx="50" cy="84" rx="9" ry="3" fill="#2a1608"/>
+ <path d="M30 34 Q50 ${10+i*3} 70 34" fill="none" stroke="#2a1608" stroke-width="3"/></svg>`}
+function buildStage(){
+  stage.querySelectorAll(".char").forEach(e=>e.remove());charEls=[];
+  for(let i=0;i<5;i++){const d=document.createElement("div");d.className="char empty";d.innerHTML=charSVG(i)+`<div class="lbl"></div>`;
+    d.onclick=()=>removeAt(i);stage.appendChild(d);charEls.push(d)}
+}
+function renderCards(){
+  cardsEl.innerHTML="";
+  INST.forEach((ins,k)=>{const c=document.createElement("div");c.className="card"+(slots.includes(ins.id)||pending.some(p=>p.inst===ins.id)?" used":"");
+    c.style.background=ins.col;c.style.color="#2a1608";c.innerHTML=`<i>${ins.icon}</i>${t("cards")[k]}`;c.dataset.id=ins.id;
+    attachDrag(c,ins.id);cardsEl.appendChild(c)});
+  charEls.forEach((el,i)=>{const id=slots[i]||(pending.find(p=>p.slot===i)||{}).inst;
+    el.classList.toggle("empty",!id);el.querySelector(".lbl").textContent=id?t("cards")[INST.findIndex(x=>x.id===id)]:t("slot")});
+}
+function place(id,slot){
+  if(slot==null){slot=[0,1,2,3,4].find(i=>!slots[i]&&!pending.some(p=>p.slot===i));if(slot==null)return}
+  if(slots[slot]||pending.some(p=>p.slot===slot))return;
+  pending.push({inst:id,slot});startLoop();
+  // puzzle: right order -> combo
+  const placedCount=slots.filter(Boolean).length+pending.length-1;
+  if(ORDER[placedCount]===id&&nextOrder===placedCount){nextOrder++;score+=100*nextOrder;toast(t("combo")+" ×"+nextOrder);buzz(15)}
+  else{score+=20;nextOrder=-1;toast(t("nice"));if(placedCount===0)setTimeout(()=>document.getElementById("stageHint").textContent=t("orderHint"),900)}
+  document.getElementById("score").textContent=score;renderCards();
+}
+function removeAt(i){if(slots[i]){slots[i]=null;renderCards()}else{const k=pending.findIndex(p=>p.slot===i);if(k>=0){pending.splice(k,1);renderCards()}}}
+function attachDrag(el,id){
+  let ghost=null,sx=0,sy=0,moved=false;
+  el.addEventListener("pointerdown",e=>{unlock();sx=e.clientX;sy=e.clientY;moved=false;el.setPointerCapture(e.pointerId);
+    ghost=el.cloneNode(true);ghost.classList.add("ghost-drag");ghost.style.left=sx+"px";ghost.style.top=sy+"px";ghost.style.display="none";document.body.appendChild(ghost)});
+  el.addEventListener("pointermove",e=>{if(!ghost)return;if(Math.hypot(e.clientX-sx,e.clientY-sy)>8){moved=true;ghost.style.display="flex"}
+    ghost.style.left=e.clientX+"px";ghost.style.top=e.clientY+"px";
+    charEls.forEach(c=>{const r=c.getBoundingClientRect();c.classList.toggle("hot",e.clientX>r.left-10&&e.clientX<r.right+10&&e.clientY>r.top-30&&e.clientY<r.bottom+20)})});
+  el.addEventListener("pointerup",e=>{if(!ghost)return;ghost.remove();ghost=null;charEls.forEach(c=>c.classList.remove("hot"));
+    if(!moved){place(id);return}
+    const i=charEls.findIndex(c=>{const r=c.getBoundingClientRect();return e.clientX>r.left-10&&e.clientX<r.right+10&&e.clientY>r.top-30&&e.clientY<r.bottom+20});
+    if(i>=0)place(id,i)});
+  el.addEventListener("pointercancel",()=>{if(ghost){ghost.remove();ghost=null}});
+}
+function hitFx(slotInstIdx,amt){ // mark which character should bounce (by instrument)
+  const id=INST[slotInstIdx].id,i=slots.indexOf(id);if(i<0)return;
+  const when=nextT;beatFx.push({t:when,i,amt});
+}
+function animate(){
+  if(ac){const now=ac.currentTime;
+    for(let k=beatFx.length-1;k>=0;k--){const f=beatFx[k];if(f.t<=now){if(f.i!=null)fxPulse[f.i]=Math.max(fxPulse[f.i],f.amt);beatFx.splice(k,1)}}}
+  charEls.forEach((el,i)=>{const p=fxPulse[i];fxPulse[i]*=.86;const svg=el.querySelector("svg");
+    svg.style.transform=`scale(${1+p*.12},${1-p*.08+p*.16})`;const m=el.querySelector(".mouth");if(m)m.setAttribute("ry",3+p*9)});
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+function toast(s){const e=document.getElementById("toast");e.textContent=s;e.classList.remove("go");void e.offsetWidth;e.classList.add("go")}
+function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))}
+function startStage(){
+  slots=[null,null,null,null,null];pending=[];score=0;nextOrder=0;document.getElementById("score").textContent=0;
+  document.getElementById("stageHint").textContent=t("drag");
+  buildStage();CARDS=true;renderCards();show("sStage");
+}
+document.getElementById("again").onclick=()=>{stopLoop();slots=[null,null,null,null,null];pending=[];show("sRec")};
+
+/* ======================= finish + export ======================= */
+document.getElementById("finish").onclick=()=>{
+  if(slots.filter(Boolean).length+pending.length===5&&nextOrder===5){score+=500;document.getElementById("score").textContent=score}
+  document.getElementById("expHint").textContent="";document.getElementById("done").classList.add("on")};
+document.getElementById("closeDone").onclick=()=>document.getElementById("done").classList.remove("on");
+document.getElementById("exportBtn").onclick=async()=>{
+  const hint=document.getElementById("expHint");
+  if(!recDest||!window.MediaRecorder){hint.textContent="—";return}
+  const name=(document.getElementById("nameIn").value||"").trim();
+  hint.textContent=t("making");
+  const types=["audio/mp4","audio/webm;codecs=opus","audio/webm"],mt=types.find(x=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x))||"";
+  const rec=new MediaRecorder(recDest.stream,mt?{mimeType:mt}:{}),parts=[];
+  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  const stopped=new Promise(r=>rec.onstop=r);
+  startLoop();rec.start();await new Promise(r=>setTimeout(r,15000));rec.stop();await stopped;
+  const ext=(rec.mimeType||mt).includes("mp4")?"m4a":"webm";
+  const file=new File(parts,`sarkim${name?"-"+name.replace(/\s+/g,"_"):""}.${ext}`,{type:rec.mimeType||mt});
+  const text=LANG==="tr"?`Bu şarkı ${name||"benim"} sesimden yapıldı 🎵 Sen de dene!`:`This song was made from ${name?name+"'s":"my"} voice 🎵 Try yours!`;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text});hint.textContent=t("shared");return}catch(e){}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();hint.textContent=t("noShare");
+};
+
+applyLang();
+</script>
+</body>
+</html>
