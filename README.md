@@ -3,7 +3,7 @@
 Arılarla renkli petekleri dıştan içe toplayıp resmi tamamladığın bir bulmaca oyunu (hibrit-casual, mobil öncelikli).
 *A hexagon colour puzzle: send swarms of bees to collect a picture from the outside in.*
 
-**Oyna / Play:** https://mehmetustattsc.github.io/puzzle-game/
+**Oyna / Play:** https://meistergames.github.io/puzzle-game/
 (Telefonda "Ana ekrana ekle" ile uygulama gibi kurulur, internetsiz de çalışır.)
 
 **itch.io:** https://mehmet-usta.itch.io/hive-master

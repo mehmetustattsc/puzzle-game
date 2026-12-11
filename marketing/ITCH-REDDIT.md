@@ -69,7 +69,7 @@ Progress is saved in your browser. The "watch ad" buttons show a 15-second place
 
 > Hi! I'm a solo dev working on **Hive Master**, a casual puzzle for phones. Each level is a picture made of hexagons. You send swarms of bees from rows at the bottom; each bee flies in through the nearest opening and collects one hexagon of its colour, so the picture gets peeled from the outside in. Send the wrong swarm too early and it sits waiting in one of your 5 slots.
 >
-> ▶️ Play (no signup): https://mehmetustattsc.github.io/puzzle-game/
+> ▶️ Play (no signup): https://meistergames.github.io/puzzle-game/
 >
 > What I'd love to hear:
 > - Did the rules click without explanation?
@@ -86,7 +86,7 @@ GIF'i (`gameplay.gif`) ya da videoyu (`gameplay.mp4`) gönderiye ekle.
 
 **Başlık:** Hive Master – send bee swarms to peel a hexagon picture from the outside in
 
-**Bağlantı:** https://mehmetustattsc.github.io/puzzle-game/
+**Bağlantı:** https://meistergames.github.io/puzzle-game/
 
 (r/WebGames'te gönderi doğrudan oyun bağlantısı olmalı; açıklamayı ilk yorum olarak yaz: "Solo dev here, it's an early test – feedback very welcome!")
 
@@ -95,7 +95,7 @@ GIF'i (`gameplay.gif`) ya da videoyu (`gameplay.mp4`) gönderiye ekle.
 ## 5. r/gamedev "Feedback Friday" yorumu (Cuma günleri açılan konuya)
 
 > **Hive Master** – hexagon picture puzzle (browser, mobile-first)
-> https://mehmetustattsc.github.io/puzzle-game/
+> https://meistergames.github.io/puzzle-game/
 >
 > Bees collect a picture from the outside in; the order you send swarms matters. Looking for feedback on: onboarding (levels 1–5), difficulty spikes (levels 10, 20, 30 are "very hard"), and whether the hexagon colours are easy to tell apart.
 
@@ -104,13 +104,13 @@ GIF'i (`gameplay.gif`) ya da videoyu (`gameplay.mp4`) gönderiye ekle.
 ## 6. Türkçe kısa tanıtım (Instagram, WhatsApp grupları, Türk oyuncu toplulukları)
 
 > **Petek Ustası** 🐝 – resim petek petek, dıştan içe toplanıyor. Arı sürülerini doğru sırayla gönder, yuvalar dolmadan resmi tamamla! Ücretsiz, kayıt yok, telefonda oynanır:
-> https://mehmetustattsc.github.io/puzzle-game/
+> https://meistergames.github.io/puzzle-game/
 > Hangi bölümde takıldığını yazarsan çok sevinirim!
 
 ## 7. Almanca kısa tanıtım
 
 > **Wabenmeister** 🐝 – ein Bilderrätsel aus Waben: Schicke Bienenschwärme in der richtigen Reihenfolge los und sammle das Bild von außen nach innen ein. Kostenlos, ohne Anmeldung, fürs Handy gemacht:
-> https://mehmetustattsc.github.io/puzzle-game/
+> https://meistergames.github.io/puzzle-game/
 > Ich freue mich über ehrliches Feedback!
 
 ---
